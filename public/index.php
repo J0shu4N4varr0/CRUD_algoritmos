@@ -7,8 +7,11 @@
 </head>
 <body>
     <a href="login.php" class="btn"> Inicio de sesion </a>
+    <br>
     <a href="registro.php" class="btn"> Registro </a>
-    <a href="modificacion" class="btn"> Actualizar </a>
+    <br>
+    <a href="modificacion.php" class="btn"> Actualizar </a>
+    <br>
     <a href="eliminacion.php" class="btn"> Catherin </a>
 </body>
 </html>

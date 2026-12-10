@@ -41,6 +41,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     error_log('Login: ' . $e->getMessage());
     $errores[] = 'No se pudo iniciar sesión. Revisa que la base de datos esté creada.';
 }
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="es">
