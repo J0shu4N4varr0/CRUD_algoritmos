@@ -1,17 +1,32 @@
+<?php
+session_start();
+require_once __DIR__ . '/../includes/database.php';
+
+$logueado = !empty($_SESSION['usuario_id']);
+if ($logueado && empty($_SESSION['csrf'])) {
+    $_SESSION['csrf'] = bin2hex(random_bytes(32));
+}
+?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <link rel="stylesheet" href="estilos.css">
+    <title>Inicio</title>
 </head>
 <body>
-    <a href="login.php" class="btn"> Inicio de sesion </a>
-    <br>
-    <a href="registro.php" class="btn"> Registro </a>
-    <br>
-    <a href="modificacion.php" class="btn"> Actualizar </a>
-    <br>
-    <a href="eliminacion.php" class="btn"> Catherin </a>
+    <?php if ($logueado): ?>
+        <h1>Hola, <?= e($_SESSION['usuario_nombre']) ?></h1>
+        <a href="modificacion.php" class="btn">Actualizar mis datos</a>
+        <a href="eliminacion.php" class="btn">Eliminar mi cuenta</a>
+        <form action="logout.php" method="post" style="display:inline">
+            <input type="hidden" name="csrf" value="<?= e($_SESSION['csrf']) ?>">
+            <button type="submit">Cerrar sesión</button>
+        </form>
+    <?php else: ?>
+        <a href="login.php" class="btn">Iniciar sesión</a>
+        <a href="registro.php" class="btn">Registro</a>
+    <?php endif; ?>
 </body>
 </html>
