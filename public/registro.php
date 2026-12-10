@@ -37,36 +37,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (!$errores) {
-        try {
-            // Verificación de correo no duplicado
-            $stmt = $pdo->prepare('SELECT id FROM usuarios WHERE email = :email');
-            $stmt->execute([':email' => $email]);
+    try {
+        $stmt = $conexion->prepare('SELECT id FROM usuarios WHERE email = ?');
+        $stmt->bind_param('s', $email);
+        $stmt->execute();
+        $existe = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
 
-            if ($stmt->fetch()) {
-                $errores[] = 'Ya existe una cuenta registrada con ese correo.';
-            } else {
-                $stmt = $pdo->prepare(
-                    'INSERT INTO usuarios (nombre, apellido, email, password_hash)
-                     VALUES (:nombre, :apellido, :email, :hash)'
-                );
-                $stmt->execute([
-                    ':nombre'   => $nombre,
-                    ':apellido' => $apellido,
-                    ':email'    => $email,
-                    ':hash'     => password_hash($password, PASSWORD_DEFAULT),
-                ]);
+        if ($existe) {
+            $errores[] = 'Ya existe una cuenta registrada con ese correo.';
+        } else {
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+            $stmt = $conexion->prepare(
+                'INSERT INTO usuarios (nombre, apellido, email, password_hash) VALUES (?, ?, ?, ?)'
+            );
+            $stmt->bind_param('ssss', $nombre, $apellido, $email, $hash);
+            $stmt->execute();
+            $stmt->close();
 
-                header('Location: login.php?registrado=1');
-                exit;
-            }
-        } catch (PDOException $e) {
-            // 23000 = violación de UNIQUE (dos registros simultáneos con el mismo correo)
-            if ($e->getCode() === '23000') {
-                $errores[] = 'Ya existe una cuenta registrada con ese correo.';
-            } else {
-                error_log('Registro: ' . $e->getMessage());
-                $errores[] = 'No se pudo guardar el registro. Revisa que la base de datos esté creada (includes/schema.sql).';
-            }
+            header('Location: login.php?registrado=1');
+            exit;
+        }
+    } catch (mysqli_sql_exception $e) {
+        if ($e->getCode() === 1062) { // correo duplicado (UNIQUE)
+            $errores[] = 'Ya existe una cuenta registrada con ese correo.';
+        } else {
+            error_log('Registro: ' . $e->getMessage());
+            $errores[] = 'No se pudo guardar el registro.';
         }
     }
 }

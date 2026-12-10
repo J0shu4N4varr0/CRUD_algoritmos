@@ -14,32 +14,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errores[] = 'Ingresa tu correo y tu contraseña.';
     } else {
         try {
-            $stmt = $pdo->prepare('SELECT id, nombre, password_hash FROM usuarios WHERE email = :email');
-            $stmt->execute([':email' => $email]);
-            $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+    $stmt = $conexion->prepare('SELECT id, nombre, password_hash FROM usuarios WHERE email = ?');
+    $stmt->bind_param('s', $email);
+    $stmt->execute();
+    $usuario = $stmt->get_result()->fetch_assoc();
+    $stmt->close();
 
-            if ($usuario && password_verify($password, $usuario['password_hash'])) {
-                session_regenerate_id(true);
-                $_SESSION['usuario_id'] = (int) $usuario['id'];
-                $_SESSION['usuario_nombre'] = $usuario['nombre'];
+    if ($usuario && password_verify($password, $usuario['password_hash'])) {
+        session_regenerate_id(true);
+        $_SESSION['usuario_id'] = (int) $usuario['id'];
+        $_SESSION['usuario_nombre'] = $usuario['nombre'];
 
-                // Actualiza el hash si el algoritmo por defecto de PHP cambió
-                if (password_needs_rehash($usuario['password_hash'], PASSWORD_DEFAULT)) {
-                    $upd = $pdo->prepare('UPDATE usuarios SET password_hash = :hash WHERE id = :id');
-                    $upd->execute([':hash' => password_hash($password, PASSWORD_DEFAULT), ':id' => $usuario['id']]);
-                }
-
-                header('Location: index.php');
-                exit;
-            }
-
-            // Mensaje genérico: no revela si el correo existe o no.
-            $errores[] = 'Correo o contraseña incorrectos.';
-        } catch (PDOException $e) {
-            error_log('Login: ' . $e->getMessage());
-            $errores[] = 'No se pudo iniciar sesión. Revisa que la base de datos esté creada (includes/schema.sql).';
+        if (password_needs_rehash($usuario['password_hash'], PASSWORD_DEFAULT)) {
+            $nuevo = password_hash($password, PASSWORD_DEFAULT);
+            $upd = $conexion->prepare('UPDATE usuarios SET password_hash = ? WHERE id = ?');
+            $upd->bind_param('si', $nuevo, $usuario['id']);
+            $upd->execute();
+            $upd->close();
         }
+
+        header('Location: index.php');
+        exit;
     }
+    $errores[] = 'Correo o contraseña incorrectos.';
+} catch (mysqli_sql_exception $e) {
+    error_log('Login: ' . $e->getMessage());
+    $errores[] = 'No se pudo iniciar sesión. Revisa que la base de datos esté creada.';
 }
 ?>
 <!DOCTYPE html>
